@@ -15,8 +15,7 @@
             width: 100%;
             min-height: 160px;
         }
-        #labelPreview canvas,
-        #capillaryPreview canvas {
+        #labelPreview canvas {
             display: block;
             max-width: 100%;
             height: auto;
@@ -24,9 +23,6 @@
             border: 1px dashed #9ca3af; /* gray-400 - representa a borda da etiqueta */
             border-radius: 4px;
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        }
-        #capillaryPreview canvas {
-            width: 150px; /* Miniatura da etiqueta padrão */
         }
         /* Estilo para a mensagem de erro/aviso */
         #messageBox {
@@ -62,31 +58,53 @@
 
         <fieldset class="mb-6">
             <legend class="block text-sm font-medium text-gray-700 mb-2">Tipo de etiqueta:</legend>
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid grid-cols-3 gap-2">
                 <label class="cursor-pointer">
                     <input type="radio" name="label-mode" value="qr" class="peer sr-only" checked>
-                    <span class="block text-center py-2 px-3 rounded-md border border-gray-300 text-sm font-medium text-gray-700 transition duration-150 ease-in-out hover:bg-gray-50 peer-checked:bg-indigo-600 peer-checked:border-indigo-600 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500 peer-focus-visible:ring-offset-2">
+                    <span class="flex h-full items-center justify-center text-center py-2 px-2 rounded-md border border-gray-300 text-sm font-medium text-gray-700 transition duration-150 ease-in-out hover:bg-gray-50 peer-checked:bg-indigo-600 peer-checked:border-indigo-600 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500 peer-focus-visible:ring-offset-2">
                         QR Code + texto
                     </span>
                 </label>
                 <label class="cursor-pointer">
                     <input type="radio" name="label-mode" value="text" class="peer sr-only">
-                    <span class="block text-center py-2 px-3 rounded-md border border-gray-300 text-sm font-medium text-gray-700 transition duration-150 ease-in-out hover:bg-gray-50 peer-checked:bg-indigo-600 peer-checked:border-indigo-600 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500 peer-focus-visible:ring-offset-2">
+                    <span class="flex h-full items-center justify-center text-center py-2 px-2 rounded-md border border-gray-300 text-sm font-medium text-gray-700 transition duration-150 ease-in-out hover:bg-gray-50 peer-checked:bg-indigo-600 peer-checked:border-indigo-600 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500 peer-focus-visible:ring-offset-2">
                         Somente texto
+                    </span>
+                </label>
+                <label class="cursor-pointer">
+                    <input type="radio" name="label-mode" value="standard" class="peer sr-only">
+                    <span class="flex h-full items-center justify-center text-center py-2 px-2 rounded-md border border-gray-300 text-sm font-medium text-gray-700 transition duration-150 ease-in-out hover:bg-gray-50 peer-checked:bg-indigo-600 peer-checked:border-indigo-600 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500 peer-focus-visible:ring-offset-2">
+                        Etiquetas padrão
                     </span>
                 </label>
             </div>
             <p id="mode-hint" class="mt-2 text-xs text-gray-500"></p>
         </fieldset>
 
-        <div class="mb-6">
-            <label for="text-input" class="block text-sm font-medium text-gray-700 mb-1">Texto da etiqueta:</label>
-            <textarea id="text-input" rows="4" class="w-full p-3 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-sm"></textarea>
+        <!-- Aba "QR Code + texto" e "Somente texto": o usuário digita o texto -->
+        <div id="text-section">
+            <div class="mb-6">
+                <label for="text-input" class="block text-sm font-medium text-gray-700 mb-1">Texto da etiqueta:</label>
+                <textarea id="text-input" rows="4" class="w-full p-3 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-sm"></textarea>
+            </div>
+
+            <button id="generate-button" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-4 rounded-md shadow-md transition duration-150 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                Gerar etiqueta
+            </button>
         </div>
 
-        <button id="generate-button" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-4 rounded-md shadow-md transition duration-150 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
-            Gerar etiqueta
-        </button>
+        <!-- Aba "Etiquetas padrão": etiquetas com texto fixo, prontas para imprimir -->
+        <fieldset id="standard-section" class="hidden">
+            <legend class="block text-sm font-medium text-gray-700 mb-2">Etiqueta padrão:</legend>
+            <div class="grid grid-cols-2 gap-2">
+                <label class="cursor-pointer">
+                    <input type="radio" name="standard-label" value="capillary" class="peer sr-only" checked>
+                    <span class="flex h-full items-center justify-center text-center py-2 px-2 rounded-md border border-gray-300 text-sm font-medium text-gray-700 transition duration-150 ease-in-out hover:bg-gray-50 peer-checked:bg-indigo-50 peer-checked:border-indigo-600 peer-checked:text-indigo-700 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500 peer-focus-visible:ring-offset-2">
+                        Tubo capilar
+                    </span>
+                </label>
+            </div>
+        </fieldset>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
             <button id="print-button" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-semibold py-3 px-4 rounded-md shadow-md transition duration-150 ease-in-out focus:outline-none focus:ring-2 focus:ring-gray-700 focus:ring-offset-2 btn-disabled" disabled>
@@ -105,17 +123,6 @@
             </div>
             <p id="label-size-info" class="mt-2 text-xs text-gray-500 text-center"></p>
         </div>
-
-        <!-- Etiquetas com texto fixo, impressas com um clique -->
-        <div class="mt-6 pt-6 border-t border-gray-200">
-            <p class="block text-sm font-medium text-gray-700 mb-2">Etiquetas padrão:</p>
-            <div class="flex items-center gap-4">
-                <div id="capillaryPreview" class="shrink-0"></div>
-                <button id="print-capillary-button" class="flex-1 bg-amber-500 hover:bg-amber-600 text-gray-900 font-semibold py-3 px-4 rounded-md shadow-md transition duration-150 ease-in-out focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2">
-                    Imprimir etiqueta<br>Tubo capilar
-                </button>
-            </div>
-        </div>
     </div>
 
     <footer class="text-center text-gray-600 mt-8 text-sm">
@@ -132,8 +139,9 @@
         const generateButton = document.getElementById("generate-button");
         const printButton = document.getElementById("print-button");
         const downloadButton = document.getElementById("download-button");
-        const capillaryPreview = document.getElementById("capillaryPreview");
-        const printCapillaryButton = document.getElementById("print-capillary-button");
+        const textSection = document.getElementById("text-section");
+        const standardSection = document.getElementById("standard-section");
+        const standardLabelInputs = document.querySelectorAll('input[name="standard-label"]');
         const messageBox = document.getElementById('messageBox');
 
         // --- Medidas da etiqueta (em pixels; escala 1 = tamanho do PNG baixado) ---
@@ -186,6 +194,12 @@
                 orientation: "landscape",
                 orientationName: "horizontal",
                 fallbackFilename: "etiqueta"
+            },
+            standard: {
+                hint: "Etiquetas prontas, na horizontal e no mesmo tamanho: escolha a etiqueta e clique em Imprimir.",
+                orientation: "landscape",
+                orientationName: "horizontal",
+                fallbackFilename: "etiqueta"
             }
         };
 
@@ -230,7 +244,7 @@
         }
 
         function getLabelDimensions(mode) {
-            return mode === 'text'
+            return MODES[mode].orientation === 'landscape'
                 ? { width: LABEL_LONG_SIDE, height: LABEL_SHORT_SIDE }
                 : { width: LABEL_SHORT_SIDE, height: LABEL_LONG_SIDE };
         }
@@ -426,7 +440,7 @@
 
         // Etiqueta padrão: título grande, instrução um pouco menor e a flecha para cima
         function buildCapillaryLabel(scale) {
-            const { width, height } = getLabelDimensions('text');
+            const { width, height } = getLabelDimensions('standard');
             const canvas = createWhiteCanvas(width * scale, height * scale);
             const ctx = canvas.getContext('2d');
             ctx.fillStyle = '#000000';
@@ -457,7 +471,17 @@
             return canvas;
         }
 
+        // Etiquetas da aba "Etiquetas padrão" (o value de cada opção aponta para cá)
+        const STANDARD_LABELS = {
+            capillary: { name: "Tubo capilar", build: buildCapillaryLabel }
+        };
+
+        function getStandardLabel() {
+            return STANDARD_LABELS[document.querySelector('input[name="standard-label"]:checked').value];
+        }
+
         function buildLabel(mode, text, scale) {
+            if (mode === 'standard') return getStandardLabel().build(scale);
             return mode === 'text' ? buildTextLabel(text, scale) : buildQrLabel(text, scale);
         }
 
@@ -483,7 +507,7 @@
             const mode = getMode();
             const text = textInputElement.value;
 
-            if (text.trim() === "") {
+            if (mode !== 'standard' && text.trim() === "") {
                 showPreviewPlaceholder("A etiqueta aparecerá aqui");
                 setActionsEnabled(false);
                 if (notify) showMessage("Por favor, insira um texto para gerar a etiqueta.");
@@ -513,23 +537,28 @@
             previewTimer = setTimeout(renderPreview, 250);
         }
 
-        function applyModeTexts() {
-            const mode = MODES[getMode()];
-            textInputElement.placeholder = mode.placeholder;
+        // Mostra a caixa de texto ou a lista de etiquetas padrão, conforme a aba escolhida
+        function updateModeUI() {
+            const modeName = getMode();
+            const mode = MODES[modeName];
+            textSection.classList.toggle('hidden', modeName === 'standard');
+            standardSection.classList.toggle('hidden', modeName !== 'standard');
+            if (mode.placeholder) textInputElement.placeholder = mode.placeholder;
             modeHintElement.textContent = mode.hint;
         }
 
         // Monta a etiqueta a partir do que está digitado agora (evita imprimir/baixar algo desatualizado)
         async function buildCurrentLabel(scale) {
+            const mode = getMode();
             const text = textInputElement.value;
-            if (text.trim() === "") {
+            if (mode !== 'standard' && text.trim() === "") {
                 showMessage("Por favor, insira um texto para gerar a etiqueta.");
                 return null;
             }
             await fontsReady;
-            const mode = getMode();
             try {
-                return { mode, text, canvas: buildLabel(mode, text, scale) };
+                const name = mode === 'standard' ? getStandardLabel().name : text;
+                return { mode, name, canvas: buildLabel(mode, text, scale) };
             } catch (error) {
                 console.error("Erro ao gerar etiqueta:", error);
                 showMessage("Ocorreu um erro ao gerar a etiqueta. Tente novamente.");
@@ -581,21 +610,11 @@
             printCanvas(label.canvas, MODES[label.mode].orientation);
         }
 
-        async function printCapillaryLabel() {
-            await fontsReady;
-            printCanvas(buildCapillaryLabel(PRINT_SCALE), MODES.text.orientation);
-        }
-
-        async function renderCapillaryPreview() {
-            await fontsReady;
-            capillaryPreview.replaceChildren(buildCapillaryLabel(PREVIEW_SCALE));
-        }
-
         async function downloadLabel() {
             const label = await buildCurrentLabel(1);
             if (!label) return;
 
-            const filename = sanitizeFilename(label.text, MODES[label.mode].fallbackFilename) + ".png";
+            const filename = sanitizeFilename(label.name, MODES[label.mode].fallbackFilename) + ".png";
             const dataUrl = label.canvas.toDataURL("image/png");
 
             if (dataUrl) {
@@ -614,12 +633,12 @@
         generateButton.addEventListener("click", () => renderPreview({ notify: true }));
         printButton.addEventListener("click", printLabel);
         downloadButton.addEventListener("click", downloadLabel);
-        printCapillaryButton.addEventListener("click", printCapillaryLabel);
         textInputElement.addEventListener("input", schedulePreview);
         modeInputs.forEach(input => input.addEventListener("change", () => {
-            applyModeTexts();
+            updateModeUI();
             renderPreview();
         }));
+        standardLabelInputs.forEach(input => input.addEventListener("change", () => renderPreview()));
 
         document.getElementById("currentYear").textContent = new Date().getFullYear();
 
@@ -630,10 +649,9 @@
             }
         });
 
-        applyModeTexts();
+        updateModeUI();
         setActionsEnabled(false);
-        renderPreview(); // O navegador pode restaurar o texto digitado ao recarregar a página
-        renderCapillaryPreview();
+        renderPreview(); // O navegador pode restaurar o texto digitado e a aba escolhida ao recarregar a página
     </script>
 
 </body>
