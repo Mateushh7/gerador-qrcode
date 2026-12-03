@@ -15,7 +15,8 @@
             width: 100%;
             min-height: 160px;
         }
-        #labelPreview canvas {
+        #labelPreview canvas,
+        #capillaryPreview canvas {
             display: block;
             max-width: 100%;
             height: auto;
@@ -23,6 +24,9 @@
             border: 1px dashed #9ca3af; /* gray-400 - representa a borda da etiqueta */
             border-radius: 4px;
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        #capillaryPreview canvas {
+            width: 150px; /* Miniatura da etiqueta padrão */
         }
         /* Estilo para a mensagem de erro/aviso */
         #messageBox {
@@ -101,6 +105,17 @@
             </div>
             <p id="label-size-info" class="mt-2 text-xs text-gray-500 text-center"></p>
         </div>
+
+        <!-- Etiquetas com texto fixo, impressas com um clique -->
+        <div class="mt-6 pt-6 border-t border-gray-200">
+            <p class="block text-sm font-medium text-gray-700 mb-2">Etiquetas padrão:</p>
+            <div class="flex items-center gap-4">
+                <div id="capillaryPreview" class="shrink-0"></div>
+                <button id="print-capillary-button" class="flex-1 bg-amber-500 hover:bg-amber-600 text-gray-900 font-semibold py-3 px-4 rounded-md shadow-md transition duration-150 ease-in-out focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2">
+                    Imprimir etiqueta<br>Tubo capilar
+                </button>
+            </div>
+        </div>
     </div>
 
     <footer class="text-center text-gray-600 mt-8 text-sm">
@@ -117,6 +132,8 @@
         const generateButton = document.getElementById("generate-button");
         const printButton = document.getElementById("print-button");
         const downloadButton = document.getElementById("download-button");
+        const capillaryPreview = document.getElementById("capillaryPreview");
+        const printCapillaryButton = document.getElementById("print-capillary-button");
         const messageBox = document.getElementById('messageBox');
 
         // --- Medidas da etiqueta (em pixels; escala 1 = tamanho do PNG baixado) ---
@@ -135,6 +152,21 @@
         const TEXT_LABEL_SINGLE_LINE_MIN_FONT = 48; // Abaixo disso, prefere quebrar o texto em mais linhas
         const TEXT_LABEL_MIN_FONT = 12;
         const TEXT_LABEL_LINE_HEIGHT = 1.15;
+
+        // Etiqueta padrão "Tubo capilar": horizontal, mesmo tamanho da etiqueta de texto
+        const CAPILLARY_TITLE_LINES = [
+            [{ text: "ATENÇÃO:", weight: 700 }],
+            [{ text: "TUBO CAPILAR", weight: 700 }]
+        ];
+        const CAPILLARY_INSTRUCTION_LINES = [
+            [{ text: "Instalar obrigatoriamente voltado", weight: 500 }],
+            [{ text: "para o ", weight: 500 }, { text: "LADO DE CIMA", weight: 700 }]
+        ];
+        const CAPILLARY_PADDING = 14;
+        const CAPILLARY_GAP = 8; // Espaço entre título, instrução e flecha
+        const CAPILLARY_TITLE_MAX_FONT = 42;
+        const CAPILLARY_INSTRUCTION_MAX_FONT = 24;
+        const CAPILLARY_ARROW_MAX_HEIGHT = 110;
 
         const FONT_FAMILY = 'Inter, Arial, sans-serif';
         const PREVIEW_SCALE = 2; // Nitidez na tela
@@ -161,6 +193,7 @@
         const fontsReady = document.fonts
             ? Promise.all([
                 document.fonts.load(`400 ${CAPTION_FONT_SIZE}px Inter`),
+                document.fonts.load(`500 ${CAPILLARY_INSTRUCTION_MAX_FONT}px Inter`),
                 document.fonts.load(`700 ${TEXT_LABEL_MAX_FONT}px Inter`)
             ]).catch(() => {})
             : Promise.resolve();
@@ -343,6 +376,87 @@
             return canvas;
         }
 
+        // Linhas formadas por trechos com pesos diferentes (ex.: "para o " + "LADO DE CIMA" em negrito)
+        function measureSegments(ctx, segments, fontSize) {
+            return segments.reduce((total, segment) => {
+                ctx.font = `${segment.weight} ${fontSize}px ${FONT_FAMILY}`;
+                return total + ctx.measureText(segment.text).width;
+            }, 0);
+        }
+
+        // Maior fonte (até maxFont) em que a linha mais comprida cabe na largura
+        function fitLinesToWidth(ctx, lines, maxWidth, maxFont) {
+            const widestLine = fontSize => Math.max(...lines.map(line => measureSegments(ctx, line, fontSize)));
+            let fontSize = Math.min(maxFont, Math.floor(maxFont * maxWidth / widestLine(maxFont)));
+            while (fontSize > 1 && widestLine(fontSize) > maxWidth) fontSize--;
+            return fontSize;
+        }
+
+        function drawCenteredLines(ctx, lines, fontSize, lineHeight, centerX, top) {
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            lines.forEach((line, index) => {
+                let x = centerX - measureSegments(ctx, line, fontSize) / 2;
+                const y = top + lineHeight * (index + 0.5);
+                line.forEach(segment => {
+                    ctx.font = `${segment.weight} ${fontSize}px ${FONT_FAMILY}`;
+                    ctx.fillText(segment.text, x, y);
+                    x += ctx.measureText(segment.text).width;
+                });
+            });
+        }
+
+        function drawUpArrow(ctx, centerX, top, height) {
+            const headHeight = height * 0.5;
+            const headWidth = height * 0.8;
+            const shaftWidth = headWidth * 0.36;
+            const headBottom = top + headHeight;
+            const bottom = top + height;
+            ctx.beginPath();
+            ctx.moveTo(centerX, top);
+            ctx.lineTo(centerX + headWidth / 2, headBottom);
+            ctx.lineTo(centerX + shaftWidth / 2, headBottom);
+            ctx.lineTo(centerX + shaftWidth / 2, bottom);
+            ctx.lineTo(centerX - shaftWidth / 2, bottom);
+            ctx.lineTo(centerX - shaftWidth / 2, headBottom);
+            ctx.lineTo(centerX - headWidth / 2, headBottom);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // Etiqueta padrão: título grande, instrução um pouco menor e a flecha para cima
+        function buildCapillaryLabel(scale) {
+            const { width, height } = getLabelDimensions('text');
+            const canvas = createWhiteCanvas(width * scale, height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#000000';
+
+            const padding = CAPILLARY_PADDING * scale;
+            const gap = CAPILLARY_GAP * scale;
+            const maxWidth = canvas.width - 2 * padding;
+
+            const titleFontSize = fitLinesToWidth(ctx, CAPILLARY_TITLE_LINES, maxWidth, CAPILLARY_TITLE_MAX_FONT * scale);
+            const titleLineHeight = titleFontSize * 1.05;
+            const titleHeight = CAPILLARY_TITLE_LINES.length * titleLineHeight;
+
+            const instructionFontSize = fitLinesToWidth(ctx, CAPILLARY_INSTRUCTION_LINES, maxWidth, CAPILLARY_INSTRUCTION_MAX_FONT * scale);
+            const instructionLineHeight = instructionFontSize * 1.25;
+            const instructionHeight = CAPILLARY_INSTRUCTION_LINES.length * instructionLineHeight;
+
+            // A flecha usa o espaço que sobra embaixo dos textos
+            const freeHeight = canvas.height - 2 * padding - titleHeight - instructionHeight - 2 * gap;
+            const arrowHeight = Math.min(freeHeight, CAPILLARY_ARROW_MAX_HEIGHT * scale);
+
+            let y = (canvas.height - (titleHeight + instructionHeight + 2 * gap + arrowHeight)) / 2;
+            drawCenteredLines(ctx, CAPILLARY_TITLE_LINES, titleFontSize, titleLineHeight, canvas.width / 2, y);
+            y += titleHeight + gap;
+            drawCenteredLines(ctx, CAPILLARY_INSTRUCTION_LINES, instructionFontSize, instructionLineHeight, canvas.width / 2, y);
+            y += instructionHeight + gap;
+            drawUpArrow(ctx, canvas.width / 2, y, arrowHeight);
+
+            return canvas;
+        }
+
         function buildLabel(mode, text, scale) {
             return mode === 'text' ? buildTextLabel(text, scale) : buildQrLabel(text, scale);
         }
@@ -427,10 +541,7 @@
 
         // Imprime direto: abre a janela de impressão só com a etiqueta, sem margens,
         // ocupando a página inteira (o tamanho do papel vem da impressora de etiquetas).
-        async function printLabel() {
-            const label = await buildCurrentLabel(PRINT_SCALE);
-            if (!label) return;
-
+        function printCanvas(canvas, orientation) {
             if (printFrame) printFrame.remove();
             printFrame = document.createElement('iframe');
             printFrame.setAttribute('aria-hidden', 'true');
@@ -445,7 +556,7 @@
 <meta charset="UTF-8">
 <title>Etiqueta</title>
 <style>
-    @page { size: ${MODES[label.mode].orientation}; margin: 0; }
+    @page { size: ${orientation}; margin: 0; }
     html, body { margin: 0; padding: 0; background: #ffffff; }
     img { position: fixed; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; }
 </style>
@@ -461,7 +572,23 @@
                 frameWindow.print();
             };
             image.onerror = () => showMessage("Falha ao preparar a impressão. Tente novamente.");
-            image.src = label.canvas.toDataURL("image/png");
+            image.src = canvas.toDataURL("image/png");
+        }
+
+        async function printLabel() {
+            const label = await buildCurrentLabel(PRINT_SCALE);
+            if (!label) return;
+            printCanvas(label.canvas, MODES[label.mode].orientation);
+        }
+
+        async function printCapillaryLabel() {
+            await fontsReady;
+            printCanvas(buildCapillaryLabel(PRINT_SCALE), MODES.text.orientation);
+        }
+
+        async function renderCapillaryPreview() {
+            await fontsReady;
+            capillaryPreview.replaceChildren(buildCapillaryLabel(PREVIEW_SCALE));
         }
 
         async function downloadLabel() {
@@ -487,6 +614,7 @@
         generateButton.addEventListener("click", () => renderPreview({ notify: true }));
         printButton.addEventListener("click", printLabel);
         downloadButton.addEventListener("click", downloadLabel);
+        printCapillaryButton.addEventListener("click", printCapillaryLabel);
         textInputElement.addEventListener("input", schedulePreview);
         modeInputs.forEach(input => input.addEventListener("change", () => {
             applyModeTexts();
@@ -505,6 +633,7 @@
         applyModeTexts();
         setActionsEnabled(false);
         renderPreview(); // O navegador pode restaurar o texto digitado ao recarregar a página
+        renderCapillaryPreview();
     </script>
 
 </body>
