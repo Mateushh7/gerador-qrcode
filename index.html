@@ -162,10 +162,8 @@
         const TEXT_LABEL_LINE_HEIGHT = 1.15;
 
         // Etiqueta padrão "Tubo capilar": horizontal, mesmo tamanho da etiqueta de texto
-        const CAPILLARY_TITLE_LINES = [
-            [{ text: "ATENÇÃO:", weight: 700 }],
-            [{ text: "TUBO CAPILAR", weight: 700 }]
-        ];
+        const CAPILLARY_HEADER_LINES = [[{ text: "ATENÇÃO:", weight: 700 }]]; // Fica sozinho no topo
+        const CAPILLARY_TITLE_LINES = [[{ text: "TUBO CAPILAR", weight: 700 }]]; // Desce junto com a instrução e a flecha
         const CAPILLARY_INSTRUCTION_LINES = [
             [{ text: "Instalar obrigatoriamente voltado", weight: 500 }],
             [{ text: "para o ", weight: 500 }, { text: "LADO DE CIMA", weight: 700 }]
@@ -173,7 +171,7 @@
         const CAPILLARY_PADDING = 28; // Margem dos lados (limita a largura do texto)
         const CAPILLARY_TOP_MARGIN = 18; // Do topo da etiqueta até o til de "ATENÇÃO"
         const CAPILLARY_BOTTOM_MARGIN = 18; // Da base da flecha até o pé da etiqueta
-        const CAPILLARY_GAP = 13; // Espaço entre a instrução e a flecha (e mínimo abaixo do título)
+        const CAPILLARY_GAP = 13; // Espaço entre "TUBO CAPILAR", a instrução e a flecha (e mínimo abaixo de "ATENÇÃO")
         const CAPILLARY_TITLE_MAX_FONT = 34;
         const CAPILLARY_INSTRUCTION_MAX_FONT = 19;
         const CAPILLARY_ARROW_MAX_HEIGHT = 70;
@@ -472,7 +470,9 @@
             const gap = CAPILLARY_GAP * scale;
             const maxWidth = canvas.width - 2 * padding;
 
-            const titleFontSize = fitLinesToWidth(ctx, CAPILLARY_TITLE_LINES, maxWidth, CAPILLARY_TITLE_MAX_FONT * scale);
+            // "ATENÇÃO:" e "TUBO CAPILAR" usam o mesmo tamanho de letra
+            const titleFontSize = fitLinesToWidth(ctx, [...CAPILLARY_HEADER_LINES, ...CAPILLARY_TITLE_LINES], maxWidth, CAPILLARY_TITLE_MAX_FONT * scale);
+            const header = layoutTextBlock(ctx, CAPILLARY_HEADER_LINES, titleFontSize, titleFontSize * 1.1);
             const title = layoutTextBlock(ctx, CAPILLARY_TITLE_LINES, titleFontSize, titleFontSize * 1.1);
 
             const instructionFontSize = fitLinesToWidth(ctx, CAPILLARY_INSTRUCTION_LINES, maxWidth, CAPILLARY_INSTRUCTION_MAX_FONT * scale);
@@ -482,15 +482,18 @@
             const bottomMargin = CAPILLARY_BOTTOM_MARGIN * scale;
 
             // A flecha diminui só se não couber entre os textos e as margens
-            const freeHeight = canvas.height - topMargin - bottomMargin - title.height - instruction.height - 2 * gap;
+            const freeHeight = canvas.height - topMargin - bottomMargin - header.height - title.height - instruction.height - 3 * gap;
             const arrowHeight = Math.min(freeHeight, CAPILLARY_ARROW_MAX_HEIGHT * scale);
 
-            // Título encostado na margem de cima (medido pelo til de "ATENÇÃO")
-            drawCenteredLines(ctx, CAPILLARY_TITLE_LINES, titleFontSize, canvas.width / 2, title.baselines.map(baseline => topMargin + baseline));
+            // "ATENÇÃO:" sozinho, encostado na margem de cima (medido pelo til)
+            drawCenteredLines(ctx, CAPILLARY_HEADER_LINES, titleFontSize, canvas.width / 2, header.baselines.map(baseline => topMargin + baseline));
 
-            // Instrução e flecha juntas, encostadas na margem de baixo; o espaço que sobra fica no meio
+            // "TUBO CAPILAR", instrução e flecha juntos, encostados na margem de baixo;
+            // o espaço que sobra fica entre "ATENÇÃO:" e "TUBO CAPILAR"
             const arrowTop = canvas.height - bottomMargin - arrowHeight;
             const instructionTop = arrowTop - gap - instruction.height;
+            const titleTop = instructionTop - gap - title.height;
+            drawCenteredLines(ctx, CAPILLARY_TITLE_LINES, titleFontSize, canvas.width / 2, title.baselines.map(baseline => titleTop + baseline));
             drawCenteredLines(ctx, CAPILLARY_INSTRUCTION_LINES, instructionFontSize, canvas.width / 2, instruction.baselines.map(baseline => instructionTop + baseline));
             drawUpArrow(ctx, canvas.width / 2, arrowTop, arrowHeight);
 
