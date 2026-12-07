@@ -170,8 +170,10 @@
             [{ text: "Instalar obrigatoriamente voltado", weight: 500 }],
             [{ text: "para o ", weight: 500 }, { text: "LADO DE CIMA", weight: 700 }]
         ];
-        const CAPILLARY_PADDING = 28; // Margem mínima até a borda (a impressora pode deslocar um pouco)
-        const CAPILLARY_GAP = 13; // Espaço entre título, instrução e flecha
+        const CAPILLARY_PADDING = 28; // Margem dos lados (limita a largura do texto)
+        const CAPILLARY_TOP_MARGIN = 18; // Do topo da etiqueta até o til de "ATENÇÃO"
+        const CAPILLARY_BOTTOM_MARGIN = 18; // Da base da flecha até o pé da etiqueta
+        const CAPILLARY_GAP = 13; // Espaço entre a instrução e a flecha (e mínimo abaixo do título)
         const CAPILLARY_TITLE_MAX_FONT = 34;
         const CAPILLARY_INSTRUCTION_MAX_FONT = 19;
         const CAPILLARY_ARROW_MAX_HEIGHT = 70;
@@ -476,17 +478,21 @@
             const instructionFontSize = fitLinesToWidth(ctx, CAPILLARY_INSTRUCTION_LINES, maxWidth, CAPILLARY_INSTRUCTION_MAX_FONT * scale);
             const instruction = layoutTextBlock(ctx, CAPILLARY_INSTRUCTION_LINES, instructionFontSize, instructionFontSize * 1.3);
 
-            // A flecha usa o espaço que sobra embaixo dos textos
-            const freeHeight = canvas.height - 2 * padding - title.height - instruction.height - 2 * gap;
+            const topMargin = CAPILLARY_TOP_MARGIN * scale;
+            const bottomMargin = CAPILLARY_BOTTOM_MARGIN * scale;
+
+            // A flecha diminui só se não couber entre os textos e as margens
+            const freeHeight = canvas.height - topMargin - bottomMargin - title.height - instruction.height - 2 * gap;
             const arrowHeight = Math.min(freeHeight, CAPILLARY_ARROW_MAX_HEIGHT * scale);
 
-            // Centraliza o conjunto pela tinta: do topo do til de "ATENÇÃO" até a base da flecha
-            let y = (canvas.height - (title.height + instruction.height + arrowHeight + 2 * gap)) / 2;
-            drawCenteredLines(ctx, CAPILLARY_TITLE_LINES, titleFontSize, canvas.width / 2, title.baselines.map(baseline => y + baseline));
-            y += title.height + gap;
-            drawCenteredLines(ctx, CAPILLARY_INSTRUCTION_LINES, instructionFontSize, canvas.width / 2, instruction.baselines.map(baseline => y + baseline));
-            y += instruction.height + gap;
-            drawUpArrow(ctx, canvas.width / 2, y, arrowHeight);
+            // Título encostado na margem de cima (medido pelo til de "ATENÇÃO")
+            drawCenteredLines(ctx, CAPILLARY_TITLE_LINES, titleFontSize, canvas.width / 2, title.baselines.map(baseline => topMargin + baseline));
+
+            // Instrução e flecha juntas, encostadas na margem de baixo; o espaço que sobra fica no meio
+            const arrowTop = canvas.height - bottomMargin - arrowHeight;
+            const instructionTop = arrowTop - gap - instruction.height;
+            drawCenteredLines(ctx, CAPILLARY_INSTRUCTION_LINES, instructionFontSize, canvas.width / 2, instruction.baselines.map(baseline => instructionTop + baseline));
+            drawUpArrow(ctx, canvas.width / 2, arrowTop, arrowHeight);
 
             return canvas;
         }
